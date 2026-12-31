@@ -15,7 +15,7 @@ for (const [name, viewport] of Object.entries(sizes)) {
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.setViewportSize(viewport);
-    await page.goto('/');
+    await page.goto('./');
     await expect(page.getByTestId('workspace')).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await page.waitForTimeout(400);
@@ -43,7 +43,7 @@ test('core gameplay loop & AI telemetry toggle', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByTestId('workspace')).toBeVisible();
 
   // Drive & drift north toward Pier 9
