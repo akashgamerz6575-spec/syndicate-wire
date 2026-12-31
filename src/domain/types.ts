@@ -5,6 +5,16 @@ export interface Vec2 {
   y: number;
 }
 
+export type LandmarkKind =
+  | 'PIER_9'
+  | 'CLUB_HELIOS'
+  | 'RESERVE_VAULT'
+  | 'METRO_PRECINCT'
+  | 'APEX_TOWER'
+  | 'CRANE_DEPOT'
+  | 'DRY_DOCKS'
+  | 'RELAY_EXCHANGE';
+
 export interface Building {
   id: string;
   x: number;
@@ -14,6 +24,8 @@ export interface Building {
   district: DistrictId;
   label?: string;
   neonColor?: string;
+  landmarkKind?: LandmarkKind;
+  heightScale?: number;
 }
 
 export interface StreetLamp {
@@ -36,6 +48,7 @@ export interface CityMap {
   buildings: Building[];
   lamps: StreetLamp[];
   safeHouse: SafeHouse;
+  farBank: SafeHouse;
 }
 
 export type VehicleColor = 'OBSIDIAN' | 'AMBER' | 'CRIMSON' | 'COBALT';
@@ -51,6 +64,9 @@ export interface Vehicle {
   color: VehicleColor;
   kind: 'PLAYER_CAR' | 'CIVIC' | 'PATROL';
   drifting: boolean;
+  steerInput: number;
+  isBraking: boolean;
+  isTurbo: boolean;
   turbo: number; // 0..100
   health: number; // 0..100
   occupiedByPlayer: boolean;
@@ -188,6 +204,8 @@ export interface RunSummary {
   outcome: 'WON' | 'BUSTED';
   contractTitle: string;
   payout: number;
+  multiplier: number;
+  bankKind?: 'NEAR' | 'FAR';
   elapsedSec: number;
   peakHeat: number;
 }
@@ -196,6 +214,8 @@ export interface GameState {
   simTime: number;
   runStatus: RunStatus;
   peakHeat: number;
+  liveWireElapsed: number;
+  liveWireMultiplier: number;
   lastRunSummary: RunSummary | null;
   city: CityMap;
   player: Player;

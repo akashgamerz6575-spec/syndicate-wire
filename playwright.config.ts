@@ -4,10 +4,17 @@ const remote = process.env.BASE_URL;
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 30000,
+  timeout: 40000,
   use: {
     baseURL: remote ?? 'http://localhost:4173',
     channel: 'msedge',
+    launchOptions: {
+      args: [
+        '--enable-webgl',
+        '--ignore-gpu-blocklist',
+        '--use-gl=angle',
+      ],
+    },
   },
   webServer: remote
     ? undefined

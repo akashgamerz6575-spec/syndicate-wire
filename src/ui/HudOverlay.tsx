@@ -44,8 +44,10 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
 
           {hud.carriedLoot > 0 && (
             <div className="mdt-stat">
-              <span className="mdt-label">LOOT</span>
-              <span className="mdt-value warn">${hud.carriedLoot.toLocaleString()}</span>
+              <span className="mdt-label">WIRE {hud.liveWireMultiplier.toFixed(2)}x</span>
+              <span className="mdt-value warn" data-testid="loot-readout">
+                ${hud.liveLootValue.toLocaleString()}
+              </span>
             </div>
           )}
 
@@ -199,7 +201,7 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
               </div>
               <div className="contract-desc">
                 {hud.activeContract.status === 'EXTRACTED'
-                  ? 'Payload secured. Return to SAFE HOUSE (Green Zone, SW) to bank loot.'
+                  ? `Live Wire ${hud.liveWireMultiplier.toFixed(2)}x ($${hud.liveLootValue.toLocaleString()}). Near Safe House (SW) or Far Heliport (NE, $${hud.farBankLootValue.toLocaleString()}).`
                   : hud.activeContract.description}
               </div>
             </div>

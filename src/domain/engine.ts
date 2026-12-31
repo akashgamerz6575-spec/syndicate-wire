@@ -1,4 +1,5 @@
 import { createCityMap, getDistrictAt } from './city.ts';
+import { LIVE_WIRE_CONFIG } from './config.ts';
 import { createInitialContracts } from './contracts.ts';
 import { planCopGoal } from './goap.ts';
 import { updateNpcMemory } from './memory.ts';
@@ -180,6 +181,9 @@ export function createInitialState(): GameState {
       color: 'AMBER',
       kind: 'PLAYER_CAR',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: true,
@@ -195,6 +199,9 @@ export function createInitialState(): GameState {
       color: 'COBALT',
       kind: 'CIVIC',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -210,6 +217,9 @@ export function createInitialState(): GameState {
       color: 'CRIMSON',
       kind: 'CIVIC',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -225,6 +235,9 @@ export function createInitialState(): GameState {
       color: 'OBSIDIAN',
       kind: 'PATROL',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -240,6 +253,9 @@ export function createInitialState(): GameState {
       color: 'OBSIDIAN',
       kind: 'PATROL',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -255,6 +271,9 @@ export function createInitialState(): GameState {
       color: 'OBSIDIAN',
       kind: 'PATROL',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -270,6 +289,9 @@ export function createInitialState(): GameState {
       color: 'OBSIDIAN',
       kind: 'PATROL',
       drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -282,6 +304,8 @@ export function createInitialState(): GameState {
     simTime: 0,
     runStatus: 'PLAYING',
     peakHeat: 0,
+    liveWireElapsed: 0,
+    liveWireMultiplier: 1,
     lastRunSummary: null,
     city,
     player: {
@@ -414,14 +438,26 @@ function stepAiMovement(npc: NPC, state: GameState, dt: number): void {
 
 function computeActivePrompt(state: GameState): InteractionPrompt | null {
   const { player, city, contracts, npcs, vehicles } = state;
+  const liveLoot = Math.round(player.carriedLoot * state.liveWireMultiplier);
 
-  // 1. Safe House deposit
-  if (player.carriedLoot > 0 && dist(player, city.safeHouse) < city.safeHouse.radius + 25) {
+  // 1a. Near Bank (Safe House) deposit
+  if (player.carriedLoot > 0 && dist(player, city.safeHouse) < city.safeHouse.radius + 28) {
     return {
       kind: 'SAFEHOUSE',
       targetId: 'safehouse',
-      label: '[E] BANK LOOT AT SAFE HOUSE',
-      sublabel: `Deposit $${player.carriedLoot.toLocaleString()} & clear heat`,
+      label: '[E] NEAR BANK — SAFE HOUSE',
+      sublabel: `Bank $${liveLoot.toLocaleString()} (${state.liveWireMultiplier.toFixed(2)}x)`,
+    };
+  }
+
+  // 1b. Far Bank (Harbor Heliport) deposit with +35% bonus
+  if (player.carriedLoot > 0 && dist(player, city.farBank) < city.farBank.radius + 28) {
+    const farLoot = Math.round(liveLoot * LIVE_WIRE_CONFIG.farBankBonus);
+    return {
+      kind: 'SAFEHOUSE',
+      targetId: 'farbank',
+      label: '[E] FAR BANK — HELIPORT (+35%)',
+      sublabel: `Bank $${farLoot.toLocaleString()} (${state.liveWireMultiplier.toFixed(2)}x + 35% risk bonus)`,
     };
   }
 
@@ -569,10 +605,27 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
     pushScanner(state, d.unit, d.text, d.severity);
   }
 
+  // Live Wire multiplier & trace escalation while carrying hot loot
+  if (player.carriedLoot > 0) {
+    state.liveWireElapsed += dt;
+    const progress = clamp(state.liveWireElapsed / LIVE_WIRE_CONFIG.rampSeconds, 0, 1);
+    state.liveWireMultiplier =
+      LIVE_WIRE_CONFIG.minMultiplier +
+      (LIVE_WIRE_CONFIG.maxMultiplier - LIVE_WIRE_CONFIG.minMultiplier) * progress;
+    player.heatScore = clamp(
+      player.heatScore + LIVE_WIRE_CONFIG.traceRisePerSec * dt,
+      0,
+      500,
+    );
+  } else {
+    state.liveWireElapsed = 0;
+    state.liveWireMultiplier = 1;
+  }
+
   // Heat calculation & decay
   if (anyCopSeesPlayer && (player.carriedLoot > 0 || player.heatScore > 20)) {
     player.heatScore = clamp(player.heatScore + 28 * dt, 0, 500);
-  } else if (!anyCopSeesPlayer) {
+  } else if (!anyCopSeesPlayer && player.carriedLoot === 0) {
     player.heatScore = clamp(player.heatScore - 16 * dt, 0, 500);
     if (player.heatScore < 10) {
       player.lastKnownPlayerPos = null;
@@ -655,12 +708,17 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
         state.audioEvents.push('CONTRACT_OK');
       }
     } else if (p.kind === 'SAFEHOUSE') {
-      player.cash += player.carriedLoot;
-      const banked = player.carriedLoot;
+      const bankKind = p.targetId === 'farbank' ? 'FAR' : 'NEAR';
+      const mult = state.liveWireMultiplier;
+      const bankBonus = bankKind === 'FAR' ? LIVE_WIRE_CONFIG.farBankBonus : 1;
+      const banked = Math.round(player.carriedLoot * mult * bankBonus);
+      player.cash += banked;
       player.carriedLoot = 0;
       player.heatScore = 0;
       player.wantedHeat = 0;
       player.lastKnownPlayerPos = null;
+      state.liveWireElapsed = 0;
+      state.liveWireMultiplier = 1;
       const completedTitle = activeContract?.title ?? 'SYNDICATE CONTRACT';
       if (activeContract && activeContract.status === 'EXTRACTED') {
         activeContract.status = 'COMPLETED';
@@ -672,10 +730,12 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
         outcome: 'WON',
         contractTitle: completedTitle,
         payout: banked,
+        multiplier: Number((mult * bankBonus).toFixed(2)),
+        bankKind,
         elapsedSec: Math.round(state.simTime),
         peakHeat: state.peakHeat,
       };
-      state.lastEventBanner = `BANKED $${banked.toLocaleString()} AT SAFE HOUSE`;
+      state.lastEventBanner = `BANKED $${banked.toLocaleString()} AT ${bankKind === 'FAR' ? 'FAR HELIPORT' : 'SAFE HOUSE'}`;
       state.lastEventTimer = 4;
       state.audioEvents.push('CONTRACT_OK');
     } else if (p.kind === 'NPC') {
@@ -716,7 +776,8 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
       state.lastRunSummary = {
         outcome: 'BUSTED',
         contractTitle: bustedTitle,
-        payout: lostLoot,
+        payout: Math.round(lostLoot * state.liveWireMultiplier),
+        multiplier: Number(state.liveWireMultiplier.toFixed(2)),
         elapsedSec: Math.round(state.simTime),
         peakHeat: state.peakHeat,
       };

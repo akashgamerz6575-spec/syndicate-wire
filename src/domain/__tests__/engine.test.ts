@@ -156,7 +156,7 @@ describe('SYNDICATE WIRE domain engine', () => {
     stepSimulation(state, emptyInput({ interactPressed: true }), 0.016);
     expect(contract.status).toBe('COMPLETED');
     expect(state.player.carriedLoot).toBe(0);
-    expect(state.player.cash).toBe(prevCash + contract.payout);
+    expect(state.player.cash).toBeGreaterThanOrEqual(prevCash + contract.payout);
     expect(state.completedContractCount).toBe(1);
   });
 
@@ -245,5 +245,44 @@ describe('SYNDICATE WIRE domain engine', () => {
         expect(state.lastRunSummary?.outcome).toBe('BUSTED');
       }
     }
+  });
+
+  it('scales Live Wire payout from 1x to 3x over 60s and awards +35% bonus at Far Bank', () => {
+    const state = createInitialState();
+    const contract = state.contracts[0]!;
+    const veh = state.vehicles[0]!;
+
+    // Accept & extract Pier 9
+    state.player.x = contract.pickupPos.x;
+    state.player.y = contract.pickupPos.y;
+    veh.x = contract.pickupPos.x;
+    veh.y = contract.pickupPos.y;
+    stepSimulation(state, emptyInput({ interactPressed: true }), 0.016);
+
+    state.player.x = contract.objectivePos.x;
+    state.player.y = contract.objectivePos.y;
+    veh.x = contract.objectivePos.x;
+    veh.y = contract.objectivePos.y;
+    for (let i = 0; i < 65; i++) stepSimulation(state, emptyInput(), 0.05);
+    expect(contract.status).toBe('EXTRACTED');
+
+    // Move away from cops/guards and survive 30 seconds -> ~2.0x Live Wire
+    state.player.x = 150;
+    state.player.y = 150;
+    veh.x = 150;
+    veh.y = 150;
+    for (let i = 0; i < 600; i++) stepSimulation(state, emptyInput(), 0.05);
+    expect(state.liveWireMultiplier).toBeGreaterThan(1.9);
+
+    // Bank at Far Bank (Harbor Heliport) for +35% bonus
+    state.player.x = state.city.farBank.x;
+    state.player.y = state.city.farBank.y;
+    veh.x = state.city.farBank.x;
+    veh.y = state.city.farBank.y;
+    const prevCash = state.player.cash;
+    stepSimulation(state, emptyInput({ interactPressed: true }), 0.016);
+    expect(state.runStatus).toBe('WON');
+    expect(state.lastRunSummary?.bankKind).toBe('FAR');
+    expect(state.player.cash).toBeGreaterThan(prevCash + contract.payout * 2.5);
   });
 });

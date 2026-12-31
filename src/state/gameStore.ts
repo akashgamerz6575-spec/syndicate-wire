@@ -1,4 +1,5 @@
 import { formatDistrictName, getDistrictAt } from '../domain/city.ts';
+import { FIXED_TIMESTEP, LIVE_WIRE_CONFIG, MAX_FRAME_DT } from '../domain/config.ts';
 import { createInitialState, stepSimulation } from '../domain/engine.ts';
 import type {
   Contract,
@@ -17,6 +18,9 @@ export interface HudSnapshot {
   districtLabel: string;
   cash: number;
   carriedLoot: number;
+  liveWireMultiplier: number;
+  liveLootValue: number;
+  farBankLootValue: number;
   wantedHeat: number;
   heatScore: number;
   heatLabel: string;
@@ -76,6 +80,7 @@ export class GameStore {
   private pendingVehicleToggle = false;
   private pendingTelemetryToggle = false;
   private bestCash = loadBestCash();
+  private accumulator = 0;
 
   constructor() {
     this.state = createInitialState();
@@ -83,6 +88,16 @@ export class GameStore {
 
   public reset(): void {
     this.state = createInitialState();
+    this.accumulator = 0;
+  }
+
+  public advanceFrame(rawFrameDt: number): void {
+    const clamped = Math.min(MAX_FRAME_DT, Math.max(0.0001, rawFrameDt));
+    this.accumulator += clamped;
+    while (this.accumulator >= FIXED_TIMESTEP) {
+      this.step(FIXED_TIMESTEP);
+      this.accumulator -= FIXED_TIMESTEP;
+    }
   }
 
   public handleKeyDown(code: string): boolean {
@@ -186,6 +201,11 @@ export class GameStore {
       districtLabel: formatDistrictName(getDistrictAt(player)),
       cash: player.cash,
       carriedLoot: player.carriedLoot,
+      liveWireMultiplier: Number(this.state.liveWireMultiplier.toFixed(2)),
+      liveLootValue: Math.round(player.carriedLoot * this.state.liveWireMultiplier),
+      farBankLootValue: Math.round(
+        player.carriedLoot * this.state.liveWireMultiplier * LIVE_WIRE_CONFIG.farBankBonus,
+      ),
       wantedHeat: player.wantedHeat,
       heatScore: Math.round(player.heatScore),
       heatLabel,

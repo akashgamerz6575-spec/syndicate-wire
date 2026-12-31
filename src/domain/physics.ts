@@ -123,6 +123,11 @@ export function stepVehiclePhysics(
   if (input.left) steer -= 1;
   if (input.right) steer += 1;
 
+  const isBraking = input.down && !input.up && preForwardSpeed > 18;
+  v.steerInput = steer;
+  v.isBraking = isBraking;
+  v.isTurbo = isTurbo;
+
   const driftSteerBoost = input.handbrake ? PHYSICS_CONFIG.driftSteerBoost : 1.0;
   v.angle = normalizeAngle(v.angle + steer * turnRate * driftSteerBoost * steerFactor * dt);
 

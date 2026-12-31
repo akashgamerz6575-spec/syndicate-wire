@@ -14,3 +14,14 @@ export const PHYSICS_CONFIG = {
   turboMaxSpeed: 590,
   patrolMaxSpeed: 430,
 } as const;
+
+export const LIVE_WIRE_CONFIG = {
+  minMultiplier: 1.0,
+  maxMultiplier: 3.0,
+  rampSeconds: 60,
+  traceRisePerSec: 4.5,
+  farBankBonus: 1.35,
+} as const;
+
+export const FIXED_TIMESTEP = 1 / 60;
+export const MAX_FRAME_DT = 0.25;
