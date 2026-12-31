@@ -29,7 +29,7 @@ flowchart LR
 ## AI stack disclosure
 
 - **In-game AI**: Deterministic multi-agent GOAP planner (`src/domain/goap.ts`), raycasted NPC memory vectors (`src/domain/memory.ts`), and rumor-graph propagation (`src/domain/rumor.ts`) running locally in TypeScript with zero API key requirements.
-- **Demo narration**: Sarvam AI Text-to-Speech (`bulbul:v3`) used in `scripts/make_demo_video.py`.
+- **Demo narration**: Sarvam AI Text-to-Speech (`bulbul:v3`) used to generate the walkthrough voiceover.
 
 ## Quick start
 
