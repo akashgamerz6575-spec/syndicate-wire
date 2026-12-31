@@ -11,18 +11,32 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
 
   return (
     <>
-      {/* Top MDT Telemetry Bar */}
-      <header className="mdt-topbar">
-        <div className="mdt-brand-group">
-          <span className="mdt-title">SYNDICATE WIRE</span>
-          <span className="mdt-divider" aria-hidden="true" />
-          <span className="mdt-district">{hud.districtLabel}</span>
+      {/* Top Bar: Left Mission Goal Pill + Right Status/Actions */}
+      <header className="hud-topbar">
+        <div className="mission-pill">
+          <div className="mission-step">{hud.missionStep}</div>
+          <div className="mission-target">
+            <span
+              className="compass-arrow"
+              style={{ transform: `rotate(${hud.targetDirectionDeg}deg)` }}
+              aria-hidden="true"
+            >
+              ^
+            </span>
+            <span>
+              {hud.targetLabel} · <strong>{hud.targetDistanceM}m</strong>
+            </span>
+            {hud.carriedLoot > 0 && (
+              <span className="wire-badge" data-testid="loot-readout">
+                WIRE {hud.liveWireMultiplier.toFixed(2)}x · ${hud.liveLootValue.toLocaleString()}
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="mdt-stats-group">
-          <div className="mdt-stat" aria-label={`Wanted Heat ${hud.wantedHeat} of 5 (${hud.heatLabel})`}>
-            <span className="mdt-label">HEAT</span>
-            <span className="heat-stars">
+        <div className="top-status-cluster">
+          <div className="stat-pill" aria-label={`Wanted Heat ${hud.wantedHeat} of 5 (${hud.heatLabel})`}>
+            <span className="heat-stars" aria-hidden="true">
               {heatStars.map((star) => (
                 <span
                   key={star}
@@ -32,33 +46,20 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
                 </span>
               ))}
             </span>
-            <span className="mdt-heat-text" data-testid="heat-readout">
+            <span className="stat-heat" data-testid="heat-readout">
               {hud.wantedHeat}/5 {hud.heatLabel}
             </span>
           </div>
 
-          <div className="mdt-stat">
-            <span className="mdt-label">CASH</span>
-            <span className="mdt-value cash" data-testid="cash-readout">${hud.cash.toLocaleString()}</span>
-          </div>
-
-          {hud.carriedLoot > 0 && (
-            <div className="mdt-stat">
-              <span className="mdt-label">WIRE {hud.liveWireMultiplier.toFixed(2)}x</span>
-              <span className="mdt-value warn" data-testid="loot-readout">
-                ${hud.liveLootValue.toLocaleString()}
-              </span>
-            </div>
-          )}
-
-          <div className="mdt-stat desktop-only">
-            <span className="mdt-label">{hud.inVehicle ? 'KM/H' : 'FOOT'}</span>
-            <span className="mdt-value">{hud.speedKmh}</span>
+          <div className="stat-pill">
+            <span className="stat-cash" data-testid="cash-readout">
+              ${hud.cash.toLocaleString()}
+            </span>
           </div>
 
           <button
             type="button"
-            className={hud.telemetryEnabled ? 'mdt-btn active' : 'mdt-btn'}
+            className={hud.telemetryEnabled ? 'hud-btn active' : 'hud-btn'}
             onClick={() => {
               store.triggerTelemetryToggle();
               onSyncHud();
@@ -66,13 +67,13 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
             aria-pressed={hud.telemetryEnabled}
             data-testid="telemetry-toggle"
           >
-            <span className="desktop-only">[TAB] AI TELEMETRY {hud.telemetryEnabled ? 'ON' : 'OFF'}</span>
+            <span className="desktop-only">[TAB] AI {hud.telemetryEnabled ? 'ON' : 'OFF'}</span>
             <span className="mobile-only">AI {hud.telemetryEnabled ? 'ON' : 'OFF'}</span>
           </button>
 
           <button
             type="button"
-            className="mdt-btn"
+            className="hud-btn"
             onClick={() => {
               store.toggleMute();
               onSyncHud();
@@ -85,7 +86,7 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         </div>
       </header>
 
-      {/* Center-Top Event Banner or Interaction Prompt */}
+      {/* Center-Top Event Toast */}
       {hud.lastEventBanner && (
         <div className="event-banner" role="status">
           {hud.lastEventBanner}
@@ -97,7 +98,7 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         <div className="result-overlay" role="dialog" aria-modal="true" data-testid="result-overlay">
           <div className={`result-card ${hud.runStatus.toLowerCase()}`}>
             <div className="result-kicker">
-              {hud.runStatus === 'WON' ? 'CONTRACT BANKED' : 'APPREHENDED BY METRO PRECINCT'}
+              {hud.runStatus === 'WON' ? 'CONTRACT BANKED' : 'APPREHENDED BY POLICE'}
             </div>
             <h2 className="result-title">
               {hud.runStatus === 'WON' ? 'ESCAPE CLEAN' : 'BUSTED'}
@@ -135,6 +136,7 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         </div>
       )}
 
+      {/* Contextual Action Prompt */}
       {hud.activePrompt && (
         <div className="prompt-bar" role="status">
           <button
@@ -155,93 +157,55 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         </div>
       )}
 
-      {/* AI Telemetry Legend when [TAB] is active */}
+      {/* [TAB] AI Telemetry Panel */}
       {hud.telemetryEnabled && (
         <aside className="telemetry-panel" data-testid="telemetry-panel" aria-label="Live AI Telemetry Inspector">
-          <div className="telemetry-head">AI TELEMETRY INSPECTOR</div>
+          <div className="telemetry-head">AI TELEMETRY</div>
           <div className="telemetry-row">
             <span>RUMOR EDGES</span>
-            <span className="mdt-value warn">{hud.activeRumorCount}</span>
+            <span className="val-warn">{hud.activeRumorCount}</span>
           </div>
           <div className="telemetry-row">
-            <span>ACTIVE PURSUIT UNITS</span>
-            <span className="mdt-value danger">{hud.pursuitCopCount} / 4</span>
+            <span>PURSUIT UNITS</span>
+            <span className="val-danger">{hud.pursuitCopCount} / 4</span>
           </div>
           <div className="telemetry-row">
-            <span>CONTRACTS CLEARED</span>
-            <span className="mdt-value cash">{hud.completedContractCount} / 4</span>
-          </div>
-          <div className="telemetry-legend">
-            <span>AMBER BAR: Suspicion</span>
-            <span>GREEN BAR: Trust</span>
-            <span>DASHED LINE: Rumor / GOAP Vector</span>
+            <span>CONTRACTS</span>
+            <span className="val-ok">{hud.completedContractCount} / 4</span>
           </div>
         </aside>
       )}
 
-      {/* Bottom MDT Strip: Contract + Scanner + Controls */}
-      <footer className="mdt-bottombar">
-        <div className="mdt-panel contract-panel">
-          <div className="panel-heading">
-            <span>ACTIVE CONTRACT</span>
-            <span className="panel-meta">
-              <span
-                className="compass-arrow"
-                style={{ transform: `rotate(${hud.targetDirectionDeg}deg)` }}
-                aria-hidden="true"
-              >
-                ^
-              </span>{' '}
-              {hud.targetLabel} ({hud.targetDistanceM}m)
-            </span>
-          </div>
-          {hud.activeContract ? (
-            <div className="contract-body">
-              <div className="contract-title">
-                {hud.activeContract.title} — ${hud.activeContract.payout.toLocaleString()}
-              </div>
-              <div className="contract-desc">
-                {hud.activeContract.status === 'EXTRACTED'
-                  ? `Live Wire ${hud.liveWireMultiplier.toFixed(2)}x ($${hud.liveLootValue.toLocaleString()}). Near Safe House (SW) or Far Heliport (NE, $${hud.farBankLootValue.toLocaleString()}).`
-                  : hud.activeContract.description}
-              </div>
-            </div>
-          ) : (
-            <div className="contract-body">
-              <div className="contract-title">NO ACTIVE CONTRACT</div>
-              <div className="contract-desc">
-                Drive to an Amber Beacon (North: Pier 9 Ledger) and press [E] to accept.
-              </div>
-            </div>
-          )}
+      {/* Clean Corner Bottom HUD (Desktop) + Touch Controls (Mobile) */}
+      <footer className="hud-bottom">
+        <div className="controls-pill desktop-only">
+          <span>WASD Drive</span>
+          <span>·</span>
+          <span>SPACE Drift</span>
+          <span>·</span>
+          <span>SHIFT Turbo</span>
+          <span>·</span>
+          <span>E Action</span>
+          <span>·</span>
+          <span>F Car</span>
+          <span>·</span>
+          <span>R Reset</span>
         </div>
 
-        <div className="mdt-panel scanner-panel desktop-only">
-          <div className="panel-heading">
-            <span>POLICE SCANNER WIRE</span>
-            <span className="panel-meta">LIVE DISPATCH</span>
+        <div className="speedo-cluster desktop-only">
+          <div className="speedo-readout">
+            <span className="speedo-num">{hud.speedKmh}</span>
+            <span className="speedo-unit">{hud.inVehicle ? `KM/H · G${hud.gear}` : 'ON FOOT'}</span>
           </div>
-          <ul className="scanner-list">
-            {hud.scanner.map((msg) => (
-              <li key={msg.id} className={`scanner-item ${msg.severity.toLowerCase()}`}>
-                <span className="scanner-unit">[{msg.unit}]</span> {msg.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mdt-panel controls-panel desktop-only">
-          <div className="panel-heading">
-            <span>CONTROLS</span>
-            <span className="panel-meta">TURBO {hud.turbo}%</span>
-          </div>
-          <div className="controls-grid">
-            <span>[W/S] Gas / Brake</span>
-            <span>[SPACE] Drift</span>
-            <span>[SHIFT] Turbo</span>
-            <span>[F] Exit / Enter Car</span>
-            <span>[E] Interact / Bribe</span>
-            <span>[R] Restart · [TAB] AI</span>
+          <div
+            className="turbo-track"
+            role="progressbar"
+            aria-valuenow={hud.turbo}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Turbo"
+          >
+            <div className="turbo-fill" style={{ width: `${hud.turbo}%` }} />
           </div>
         </div>
 

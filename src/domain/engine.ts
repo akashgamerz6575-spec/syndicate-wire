@@ -182,8 +182,10 @@ export function createInitialState(): GameState {
       kind: 'PLAYER_CAR',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: true,
@@ -200,8 +202,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -218,8 +222,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -236,8 +242,10 @@ export function createInitialState(): GameState {
       kind: 'PATROL',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -254,8 +262,10 @@ export function createInitialState(): GameState {
       kind: 'PATROL',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -272,8 +282,10 @@ export function createInitialState(): GameState {
       kind: 'PATROL',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -290,8 +302,10 @@ export function createInitialState(): GameState {
       kind: 'PATROL',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -308,8 +322,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -326,8 +342,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -344,8 +362,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -362,8 +382,10 @@ export function createInitialState(): GameState {
       kind: 'CIVIC',
       drifting: false,
       steerInput: 0,
+      steerAngle: 0,
       isBraking: false,
       isTurbo: false,
+      isAccelerating: false,
       turbo: 100,
       health: 100,
       occupiedByPlayer: false,
@@ -444,10 +466,10 @@ function stepAiMovement(npc: NPC, state: GameState, dt: number): void {
             ? 250
             : 155;
 
-    const shouldMove = d > 22;
+    const shouldMove = d > 28;
     const angleDiff = Math.abs(normalizeAngle(desiredAngle - patrolVehicle.angle));
-    const steerLeft = normalizeAngle(desiredAngle - patrolVehicle.angle) < -0.08;
-    const steerRight = normalizeAngle(desiredAngle - patrolVehicle.angle) > 0.08;
+    const steerLeft = normalizeAngle(desiredAngle - patrolVehicle.angle) < -0.12;
+    const steerRight = normalizeAngle(desiredAngle - patrolVehicle.angle) > 0.12;
 
     const res = stepVehiclePhysics(
       patrolVehicle,
@@ -462,6 +484,11 @@ function stepAiMovement(npc: NPC, state: GameState, dt: number): void {
       dt,
       state.city,
     );
+
+    // Advance patrol waypoint for vehicle cops so they never orbit/spin at one waypoint!
+    if (d < 46 && npc.goap.goal === 'PATROL' && npc.patrolWaypoints.length > 0) {
+      npc.patrolIndex = (npc.patrolIndex + 1) % npc.patrolWaypoints.length;
+    }
 
     const curSpeed = Math.hypot(patrolVehicle.vx, patrolVehicle.vy);
     if (curSpeed > speedLimit) {
@@ -728,10 +755,22 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
     stepAiMovement(npc, state, dt);
   }
 
-  // Ambient civilian street traffic cruising along road corridors
+  // Ambient civilian street traffic cruising cleanly along road corridors (no spinning in place)
   for (const v of state.vehicles) {
     if (!v.id.startsWith('veh-traffic-') || v.occupiedByPlayer) continue;
     const nearPlayer = dist(v, player) < 75;
+    const outOfBounds = v.x < 185 || v.x > city.width - 185 || v.y < 185 || v.y > city.height - 185;
+    if (outOfBounds) {
+      // Snap cleanly back onto inward direction once instead of spinning every frame
+      const toCenterAngle = Math.atan2(city.height / 2 - v.y, city.width / 2 - v.x);
+      v.angle = Math.round(toCenterAngle / (Math.PI / 2)) * (Math.PI / 2);
+      v.x = clamp(v.x, 195, city.width - 195);
+      v.y = clamp(v.y, 195, city.height - 195);
+      v.vx = Math.cos(v.angle) * 60;
+      v.vy = Math.sin(v.angle) * 60;
+      continue;
+    }
+
     const res = stepVehiclePhysics(
       v,
       {
@@ -746,11 +785,11 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
       city,
     );
     const curSpd = Math.hypot(v.vx, v.vy);
-    if (curSpd > 145) {
-      v.vx = (v.vx / curSpd) * 145;
-      v.vy = (v.vy / curSpd) * 145;
+    if (curSpd > 140) {
+      v.vx = (v.vx / curSpd) * 140;
+      v.vy = (v.vy / curSpd) * 140;
     }
-    if (res.collidedImpact || v.x < 165 || v.x > city.width - 165 || v.y < 165 || v.y > city.height - 165) {
+    if (res.collidedImpact) {
       v.angle = normalizeAngle(v.angle + Math.PI / 2);
       v.vx = 0;
       v.vy = 0;

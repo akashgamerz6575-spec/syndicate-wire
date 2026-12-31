@@ -686,6 +686,21 @@ export function createCityWorld3D(
   playerPerson.root.visible = false;
   group.add(playerPerson.root);
 
+  // 12. 3D Floating Waypoint Arrow pointing toward current mission target
+  const arrowGroup = new THREE.Group();
+  const arrowConeGeo = new THREE.ConeGeometry(0.45, 1.1, 4);
+  arrowConeGeo.rotateX(Math.PI / 2);
+  const arrowMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.75,
+    roughness: 0.3,
+  });
+  const arrowMesh = new THREE.Mesh(arrowConeGeo, arrowMat);
+  arrowGroup.add(arrowMesh);
+  group.add(arrowGroup);
+  disposables.push(arrowConeGeo, arrowMat);
+
   const animateStride = (p: ArticulatedPerson, speedPx: number, dt: number) => {
     if (speedPx > 5) {
       p.phase += dt * Math.min(12, speedPx * 0.08);
@@ -748,6 +763,28 @@ export function createCityWorld3D(
       } else {
         playerPerson.root.visible = false;
       }
+
+      // Update 3D floating waypoint arrow above player toward active goal
+      const activeC = state.contracts.find((c) => c.id === state.activeContractId);
+      const goalPos = activeC
+        ? activeC.status === 'EXTRACTED'
+          ? state.city.safeHouse
+          : activeC.objectivePos
+        : state.contracts.find((c) => c.status === 'AVAILABLE')?.pickupPos ?? state.city.safeHouse;
+      const gx = toWorldX(goalPos.x);
+      const gz = toWorldZ(goalPos.y);
+      const pxW = toWorldX(state.player.x);
+      const pzW = toWorldZ(state.player.y);
+      arrowGroup.position.set(pxW, 2.75 + Math.sin(state.simTime * 4) * 0.12, pzW);
+      arrowGroup.lookAt(gx, 2.75, gz);
+      arrowMat.color.setHex(
+        activeC?.status === 'EXTRACTED'
+          ? 0x10b981
+          : activeC?.status === 'ACTIVE'
+            ? 0x38bdf8
+            : 0xf59e0b,
+      );
+      arrowMat.emissive.copy(arrowMat.color);
     },
     dispose: () => {
       for (const d of disposables) d.dispose();

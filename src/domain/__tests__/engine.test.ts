@@ -285,4 +285,21 @@ describe('SYNDICATE WIRE domain engine', () => {
     expect(state.lastRunSummary?.bankKind).toBe('FAR');
     expect(state.player.cash).toBeGreaterThan(prevCash + contract.payout * 2.5);
   });
+
+  it('advances vehicle patrol waypoints without spinning in place and ramps steering progressively', () => {
+    const state = createInitialState();
+    const cop = state.npcs.find((n) => n.role === 'COP' && n.vehicleId)!;
+    const initialIdx = cop.patrolIndex;
+    for (let i = 0; i < 400; i++) {
+      stepSimulation(state, emptyInput({ up: true, left: true }), 1 / 60);
+    }
+    expect(cop.patrolIndex).not.toBe(initialIdx);
+
+    // Progressive steering test: 1 frame of left input should not snap steerAngle to -1
+    const s2 = createInitialState();
+    stepSimulation(s2, emptyInput({ up: true, left: true }), 1 / 60);
+    const v2 = s2.vehicles[0]!;
+    expect(v2.steerAngle).toBeLessThan(0);
+    expect(v2.steerAngle).toBeGreaterThan(-0.3);
+  });
 });

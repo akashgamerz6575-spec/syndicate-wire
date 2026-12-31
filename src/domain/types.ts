@@ -65,8 +65,10 @@ export interface Vehicle {
   kind: 'PLAYER_CAR' | 'CIVIC' | 'PATROL';
   drifting: boolean;
   steerInput: number;
+  steerAngle: number;
   isBraking: boolean;
   isTurbo: boolean;
+  isAccelerating: boolean;
   turbo: number; // 0..100
   health: number; // 0..100
   occupiedByPlayer: boolean;

@@ -119,18 +119,31 @@ export function stepVehiclePhysics(
   const lateralSpeed = v.vx * rightX + v.vy * rightY;
 
   const speedMag = Math.hypot(v.vx, v.vy);
-  const steerFactor = clamp(speedMag / 130, 0, 1) * (forwardSpeed >= -10 ? 1 : -1);
-  let steer = 0;
-  if (input.left) steer -= 1;
-  if (input.right) steer += 1;
+  const maxSpdRef = PHYSICS_CONFIG.playerMaxSpeed;
+  const speedRatio = clamp(speedMag / maxSpdRef, 0, 1);
+  const steerFactor = clamp(speedMag / 110, 0, 1) * (forwardSpeed >= -10 ? 1 : -1);
+
+  let targetSteer = 0;
+  if (input.left) targetSteer -= 1;
+  if (input.right) targetSteer += 1;
+
+  // Progressive steering ramp so tapping A/D turns smoothly instead of snapping violently
+  const rate = targetSteer !== 0 ? PHYSICS_CONFIG.steerResponse : PHYSICS_CONFIG.steerReturn;
+  v.steerAngle += (targetSteer - v.steerAngle) * Math.min(1, rate * dt);
+  if (Math.abs(v.steerAngle) < 0.005 && targetSteer === 0) v.steerAngle = 0;
 
   const isBraking = input.down && !input.up && preForwardSpeed > 18;
-  v.steerInput = steer;
+  v.steerInput = v.steerAngle;
   v.isBraking = isBraking;
   v.isTurbo = isTurbo;
+  v.isAccelerating = input.up;
 
+  // Speed-sensitive steering attenuation for stable high-speed handling
+  const speedAtten = 1 / (1 + speedRatio * PHYSICS_CONFIG.highSpeedSteerDamp);
   const driftSteerBoost = input.handbrake ? PHYSICS_CONFIG.driftSteerBoost : 1.0;
-  v.angle = normalizeAngle(v.angle + steer * turnRate * driftSteerBoost * steerFactor * dt);
+  v.angle = normalizeAngle(
+    v.angle + v.steerAngle * turnRate * speedAtten * driftSteerBoost * steerFactor * dt,
+  );
 
   // Lateral grip: low grip during handbrake lets the car slide sideways
   const lateralGrip = input.handbrake

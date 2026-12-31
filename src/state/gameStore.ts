@@ -25,8 +25,11 @@ export interface HudSnapshot {
   heatScore: number;
   heatLabel: string;
   speedKmh: number;
+  gear: number;
+  rpm: number;
   inVehicle: boolean;
   turbo: number;
+  missionStep: string;
   targetLabel: string;
   targetDistanceM: number;
   targetDirectionDeg: number;
@@ -167,8 +170,10 @@ export class GameStore {
     this.audio.updateContinuous(
       Boolean(activeVeh),
       Math.hypot(this.state.player.vx, this.state.player.vy),
+      Boolean(activeVeh?.isAccelerating),
       Boolean(activeVeh?.isTurbo),
       Boolean(activeVeh?.drifting),
+      dt,
     );
 
     if (this.state.player.cash > this.bestCash) {
@@ -186,13 +191,16 @@ export class GameStore {
 
     let targetPos = contracts.find((c) => c.status === 'AVAILABLE')?.pickupPos ?? city.safeHouse;
     let targetLabel = 'PIER 9 PICKUP';
+    let missionStep = 'STEP 1/3 · DRIVE TO PIER 9 & PRESS [E]';
     if (activeContract) {
       if (activeContract.status === 'EXTRACTED') {
         targetPos = city.safeHouse;
-        targetLabel = 'SAFE HOUSE (BANK)';
+        targetLabel = 'SAFE HOUSE (SW) / HELIPORT (NE)';
+        missionStep = 'STEP 3/3 · ESCAPE COPS & BANK AT SAFE HOUSE';
       } else {
         targetPos = activeContract.objectivePos;
         targetLabel = `${activeContract.title} TERMINAL`;
+        missionStep = 'STEP 2/3 · DRIVE TO TERMINAL & HOLD TO HACK';
       }
     }
 
@@ -219,8 +227,11 @@ export class GameStore {
       heatScore: Math.round(player.heatScore),
       heatLabel,
       speedKmh,
+      gear: this.audio.getGear(),
+      rpm: this.audio.getRpm(),
       inVehicle: Boolean(veh),
       turbo: veh ? Math.round(veh.turbo) : 0,
+      missionStep,
       targetLabel,
       targetDistanceM,
       targetDirectionDeg,
