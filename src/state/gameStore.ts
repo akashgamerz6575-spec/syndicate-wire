@@ -1,0 +1,168 @@
+import { formatDistrictName, getDistrictAt } from '../domain/city.ts';
+import { createInitialState, stepSimulation } from '../domain/engine.ts';
+import type { Contract, GameState, InputState, InteractionPrompt, ScannerMessage } from '../domain/types.ts';
+import { AudioSynth } from '../services/audioSynth.ts';
+
+export interface HudSnapshot {
+  districtLabel: string;
+  cash: number;
+  carriedLoot: number;
+  wantedHeat: number;
+  speedKmh: number;
+  inVehicle: boolean;
+  turbo: number;
+  telemetryEnabled: boolean;
+  muted: boolean;
+  activeContract: Contract | null;
+  contracts: Contract[];
+  scanner: ScannerMessage[];
+  activePrompt: InteractionPrompt | null;
+  lastEventBanner: string | null;
+  completedContractCount: number;
+  bestCash: number;
+  activeRumorCount: number;
+  pursuitCopCount: number;
+}
+
+const STORAGE_KEY = 'syndicate_wire_career_v1';
+
+function loadBestCash(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return 600;
+    const parsed = JSON.parse(raw) as { bestCash?: number };
+    return typeof parsed.bestCash === 'number' ? parsed.bestCash : 600;
+  } catch {
+    return 600;
+  }
+}
+
+function saveBestCash(cash: number): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestCash: cash }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export class GameStore {
+  public state: GameState;
+  public audio = new AudioSynth();
+  private keys = new Set<string>();
+  private touchControls = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    handbrake: false,
+    turbo: false,
+  };
+  private pendingInteract = false;
+  private pendingVehicleToggle = false;
+  private pendingTelemetryToggle = false;
+  private bestCash = loadBestCash();
+
+  constructor() {
+    this.state = createInitialState();
+  }
+
+  public reset(): void {
+    this.state = createInitialState();
+  }
+
+  public handleKeyDown(code: string): boolean {
+    if (code === 'Tab') {
+      this.pendingTelemetryToggle = true;
+      return true;
+    }
+    if (code === 'KeyE') {
+      this.pendingInteract = true;
+    } else if (code === 'KeyF') {
+      this.pendingVehicleToggle = true;
+    } else if (code === 'KeyM') {
+      this.audio.toggleMute();
+    } else if (code === 'KeyR') {
+      this.reset();
+    }
+    this.keys.add(code);
+    return false;
+  }
+
+  public handleKeyUp(code: string): void {
+    this.keys.delete(code);
+  }
+
+  public setTouchControl(key: keyof typeof this.touchControls, active: boolean): void {
+    this.touchControls[key] = active;
+  }
+
+  public triggerInteract(): void {
+    this.pendingInteract = true;
+  }
+
+  public triggerVehicleToggle(): void {
+    this.pendingVehicleToggle = true;
+  }
+
+  public triggerTelemetryToggle(): void {
+    this.pendingTelemetryToggle = true;
+  }
+
+  public toggleMute(): boolean {
+    return this.audio.toggleMute();
+  }
+
+  public step(dt: number): void {
+    const input: InputState = {
+      up: this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchControls.up,
+      down: this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchControls.down,
+      left: this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.touchControls.left,
+      right: this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.touchControls.right,
+      handbrake: this.keys.has('Space') || this.touchControls.handbrake,
+      turbo: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchControls.turbo,
+      interactPressed: this.pendingInteract,
+      vehicleTogglePressed: this.pendingVehicleToggle,
+      telemetryTogglePressed: this.pendingTelemetryToggle,
+    };
+
+    this.pendingInteract = false;
+    this.pendingVehicleToggle = false;
+    this.pendingTelemetryToggle = false;
+
+    stepSimulation(this.state, input, dt);
+    this.audio.playCues(this.state.audioEvents);
+
+    if (this.state.player.cash > this.bestCash) {
+      this.bestCash = this.state.player.cash;
+      saveBestCash(this.bestCash);
+    }
+  }
+
+  public getHudSnapshot(): HudSnapshot {
+    const { player, vehicles, contracts, activeContractId, scanner, npcs, rumorEdges } = this.state;
+    const veh = player.inVehicleId ? vehicles.find((v) => v.id === player.inVehicleId) ?? null : null;
+    const speedPx = Math.hypot(player.vx, player.vy);
+    const speedKmh = Math.round(speedPx * 0.34);
+
+    return {
+      districtLabel: formatDistrictName(getDistrictAt(player)),
+      cash: player.cash,
+      carriedLoot: player.carriedLoot,
+      wantedHeat: player.wantedHeat,
+      speedKmh,
+      inVehicle: Boolean(veh),
+      turbo: veh ? Math.round(veh.turbo) : 0,
+      telemetryEnabled: this.state.telemetryEnabled,
+      muted: this.audio.isMuted(),
+      activeContract: contracts.find((c) => c.id === activeContractId) ?? null,
+      contracts: contracts.map((c) => ({ ...c })),
+      scanner: scanner.slice(0, 4),
+      activePrompt: this.state.activePrompt,
+      lastEventBanner: this.state.lastEventBanner,
+      completedContractCount: this.state.completedContractCount,
+      bestCash: this.bestCash,
+      activeRumorCount: rumorEdges.length,
+      pursuitCopCount: npcs.filter((n) => n.role === 'COP' && n.goap.goal !== 'PATROL').length,
+    };
+  }
+}

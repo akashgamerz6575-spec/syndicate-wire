@@ -1,0 +1,58 @@
+import type { Contract } from './types.ts';
+
+export function createInitialContracts(): Contract[] {
+  return [
+    {
+      id: 'c-pier9',
+      title: 'PIER 9 LEDGER',
+      fixerName: 'Maren Vance',
+      district: 'DOCKS',
+      pickupPos: { x: 450, y: 450 },
+      objectivePos: { x: 750, y: 450 },
+      payout: 2500,
+      heatImpact: 140,
+      description: 'Infiltrate Pier 9 shipping terminal and extract the encrypted manifest.',
+      status: 'AVAILABLE',
+      hackProgress: 0,
+    },
+    {
+      id: 'c-helios',
+      title: 'HELIOS RELAY TAP',
+      fixerName: 'Koji Sato',
+      district: 'NEON_STRIP',
+      pickupPos: { x: 1350, y: 450 },
+      objectivePos: { x: 1650, y: 450 },
+      payout: 3800,
+      heatImpact: 200,
+      description: 'Clone the syndicate burner keys behind Club Helios before patrol sweeps.',
+      status: 'AVAILABLE',
+      hackProgress: 0,
+    },
+    {
+      id: 'c-vault',
+      title: 'RESERVE VAULT SYNC',
+      fixerName: 'Maren Vance',
+      district: 'FINANCIAL_CORE',
+      pickupPos: { x: 750, y: 1050 },
+      objectivePos: { x: 1050, y: 1050 },
+      payout: 5500,
+      heatImpact: 260,
+      description: 'Tap the Reserve Vault optical fiber node and outrun Financial Core cruisers.',
+      status: 'AVAILABLE',
+      hackProgress: 0,
+    },
+    {
+      id: 'c-precinct',
+      title: 'PRECINCT BLACKOUT',
+      fixerName: 'Koji Sato',
+      district: 'PRECINCT',
+      pickupPos: { x: 1350, y: 1050 },
+      objectivePos: { x: 1650, y: 1350 },
+      payout: 7500,
+      heatImpact: 340,
+      description: 'Wipe the Metro Precinct MDT server and escape a 4-star lockdown.',
+      status: 'AVAILABLE',
+      hackProgress: 0,
+    },
+  ];
+}

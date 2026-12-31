@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+demo/_raw_video/
+demo/narration.wav
+*.local
+.vercel

@@ -1,0 +1,87 @@
+{
+  "slug": "ultimate-ai-game-hackathon-2026",
+  "name": "Ultimate AI Game Hackathon",
+  "organizer": "Starfield Labs",
+  "platform": "Starfield Labs",
+  "url": "https://starfieldlabs.ai",
+  "registration": {
+    "email": "akashgamerz6575@gmail.com",
+    "team_name": "Goat",
+    "solo_eligible": true,
+    "min_team_size": 1,
+    "max_team_size": 6
+  },
+  "timeline": {
+    "build_start": "2026-11-30",
+    "submission_deadline": "2027-01-31",
+    "submission_deadline_ist": "2027-02-01T04:29:00+05:30"
+  },
+  "prizes": [
+    "PS5 Pro + GTA VI for every winning team member",
+    "Partner tool credits (e.g., ElevenLabs) and Starfield Labs XP"
+  ],
+  "tracks": [
+    "AI Game Development",
+    "Characters & NPCs",
+    "Controls & Handling"
+  ],
+  "judging_criteria": [
+    {
+      "name": "Application of Technology",
+      "scale": "1-5",
+      "focus": "Creative, deep integration of AI models/agents into gameplay"
+    },
+    {
+      "name": "Gameplay & Controls",
+      "scale": "1-5",
+      "focus": "Smooth input, camera handling, driving/movement physics, playability"
+    },
+    {
+      "name": "Characters & World / Technical Execution",
+      "scale": "1-5",
+      "focus": "Responsive memory-driven NPCs, pathfinding, clean architecture"
+    },
+    {
+      "name": "Originality & Overall Polish",
+      "scale": "1-5",
+      "focus": "Inventiveness, visual craft, audio, completeness relative to GTA-inspired brief"
+    }
+  ],
+  "rules": {
+    "fresh_code": true,
+    "public_repo_required": true,
+    "live_demo_url_required": true,
+    "video_max_minutes": 5,
+    "ai_stack_disclosure_required": true,
+    "prohibited": [
+      "Plagiarism or recycled submissions",
+      "Undisclosed AI tooling"
+    ]
+  },
+  "submission_fields": [
+    "Project Title",
+    "Short Summary (max 280 chars)",
+    "Long Description (min 100 words)",
+    "Tracks & AI Tech Stack Disclosure",
+    "Public GitHub Repository URL",
+    "Live Demo URL (Vercel)",
+    "Video Demo (MP4/WebM < 5 min)"
+  ],
+  "deployment": {
+    "target": "Vercel",
+    "repo_owner": "akashgamerz6575-spec",
+    "required_env_vars": []
+  },
+  "selection_rationale": "Highest-alignment currently active solo-eligible hackathon. Cloud9 x JetBrains requires JetBrains IDE usage; Twilio and Nebius require gated external API accounts; FORGE 2027 is Phase 1 ideation only with an in-person Chennai finale; DeveloperWeek 2027 does not open until 2027-01-25.",
+  "recommended_concept": {
+    "title": "SYNDICATE WIRE",
+    "tagline": "A neon-noir GTA-inspired open-district heist & social-stealth game powered by memory-driven NPCs, a live rumor-propagation graph, and GOAP police pursuit.",
+    "core_differentiators": [
+      "60 FPS HTML5 Canvas open-district world with drivable drift-physics vehicles and on-foot stealth",
+      "Persistent NPC memory vectors (Trust, Fear, Suspicion) and cross-district Rumor Propagation Graph",
+      "Deterministic GOAP police pursuit AI with live scanner dispatch",
+      "Toggleable [TAB] AI Telemetry Inspector showing live NPC states, rumor edges, and pursuit vectors",
+      "Procedural Web Audio synthesizer for engine, drift, sirens, and radio cues"
+    ]
+  }
+}
