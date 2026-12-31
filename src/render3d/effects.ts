@@ -15,8 +15,16 @@ interface SmokeParticle {
   size: number;
 }
 
+interface RainDrop {
+  x: number;
+  y: number;
+  z: number;
+  len: number;
+  speed: number;
+}
+
 const MAX_SMOKE = 96;
-const MAX_RAIN = 500;
+const MAX_RAIN = 360;
 const MAX_SKID_QUADS = 240;
 
 export class WorldEffects3D {
@@ -26,10 +34,10 @@ export class WorldEffects3D {
   private smokeMat: THREE.MeshBasicMaterial;
   private smokePool: SmokeParticle[] = [];
 
-  private rainPoints: THREE.Points;
+  private rainLines: THREE.LineSegments;
   private rainGeo: THREE.BufferGeometry;
-  private rainMat: THREE.PointsMaterial;
-  private rainPositions: Float32Array;
+  private rainMat: THREE.LineBasicMaterial;
+  private rainDrops: RainDrop[] = [];
 
   private skidInst: THREE.InstancedMesh;
   private skidGeo: THREE.PlaneGeometry;
@@ -47,12 +55,12 @@ export class WorldEffects3D {
   private colorScratch = new THREE.Color();
 
   constructor(smokeMap: THREE.CanvasTexture) {
-    // 1. Rear-wheel drift smoke (strictly low opacity <= 0.16)
+    // 1. Rear-wheel drift smoke (low opacity <= 0.16)
     this.smokeGeo = new THREE.PlaneGeometry(1.4, 1.4);
     this.smokeMat = new THREE.MeshBasicMaterial({
       map: smokeMap,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.15,
       depthWrite: false,
     });
     this.smokeInst = new THREE.InstancedMesh(this.smokeGeo, this.smokeMat, MAX_SMOKE);
@@ -74,27 +82,30 @@ export class WorldEffects3D {
       });
     }
 
-    // 2. Subtle atmospheric rain streaks (opacity 0.20)
-    this.rainPositions = new Float32Array(MAX_RAIN * 3);
+    // 2. Crisp clear coastal sky (no dark-night rain streaks)
+    const rainVerts = new Float32Array(MAX_RAIN * 6);
     for (let i = 0; i < MAX_RAIN; i++) {
-      this.rainPositions[i * 3] = (Math.random() - 0.5) * 90;
-      this.rainPositions[i * 3 + 1] = Math.random() * 28;
-      this.rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+      this.rainDrops.push({
+        x: (Math.random() - 0.5) * 90,
+        y: Math.random() * 26,
+        z: (Math.random() - 0.5) * 90,
+        len: 0.75 + Math.random() * 0.65,
+        speed: 24 + Math.random() * 10,
+      });
     }
     this.rainGeo = new THREE.BufferGeometry();
-    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(this.rainPositions, 3));
-    this.rainMat = new THREE.PointsMaterial({
-      color: 0x93c5fd,
-      size: 0.13,
+    this.rainGeo.setAttribute('position', new THREE.BufferAttribute(rainVerts, 3));
+    this.rainMat = new THREE.LineBasicMaterial({
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.0,
       depthWrite: false,
     });
-    this.rainPoints = new THREE.Points(this.rainGeo, this.rainMat);
-    this.rainPoints.frustumCulled = false;
-    this.group.add(this.rainPoints);
+    this.rainLines = new THREE.LineSegments(this.rainGeo, this.rainMat);
+    this.rainLines.visible = false;
+    this.group.add(this.rainLines);
 
-    // 3. 3D Skid Ribbons on wet asphalt
+    // 3. 3D Skid Ribbons
     this.skidGeo = new THREE.PlaneGeometry(0.45, 1.0);
     this.skidGeo.rotateX(-Math.PI / 2);
     this.skidMat = new THREE.MeshBasicMaterial({
@@ -107,7 +118,7 @@ export class WorldEffects3D {
     this.skidInst.frustumCulled = false;
     this.group.add(this.skidInst);
 
-    // 4. [TAB] 3D AI Telemetry (Rumor edges, GOAP intercept lines, NPC suspicion bars)
+    // 4. [TAB] 3D AI Telemetry Overlay
     this.telemetryGeo = new THREE.BufferGeometry();
     const maxLineVerts = 256;
     this.telemetryGeo.setAttribute(
@@ -126,7 +137,7 @@ export class WorldEffects3D {
     this.telemetryLines = new THREE.LineSegments(this.telemetryGeo, this.telemetryMat);
     this.telemetryLines.frustumCulled = false;
 
-    this.barGeo = new THREE.BoxGeometry(2.4, 0.24, 0.24);
+    this.barGeo = new THREE.BoxGeometry(2.4, 0.22, 0.22);
     this.barMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     this.telemetryBarsInst = new THREE.InstancedMesh(this.barGeo, this.barMat, 32);
     this.telemetryBarsInst.frustumCulled = false;
@@ -151,7 +162,6 @@ export class WorldEffects3D {
   }
 
   public update(state: GameState, camera: THREE.Camera, dt: number): void {
-    // Emit low wheel smoke behind drifting vehicles
     for (const v of state.vehicles) {
       if (v.drifting && Math.hypot(v.vx, v.vy) > 90) {
         const rx = toWorldX(v.x) - Math.cos(v.angle) * 1.5;
@@ -160,7 +170,6 @@ export class WorldEffects3D {
       }
     }
 
-    // Update smoke instances (billboard toward camera)
     for (let i = 0; i < MAX_SMOKE; i++) {
       const p = this.smokePool[i]!;
       if (!p.active) {
@@ -188,23 +197,30 @@ export class WorldEffects3D {
     }
     this.smokeInst.instanceMatrix.needsUpdate = true;
 
-    // Update atmospheric rain around player (kept clear of camera lens)
+    // Update thin slanted rain streaks kept clear of immediate camera lens
     const px = toWorldX(state.player.x);
     const pz = toWorldZ(state.player.y);
     const posAttr = this.rainGeo.getAttribute('position') as THREE.BufferAttribute;
     const arr = posAttr.array as Float32Array;
     for (let i = 0; i < MAX_RAIN; i++) {
-      const ix = i * 3;
-      arr[ix + 1] = (arr[ix + 1] ?? 0) - 26 * dt;
-      if ((arr[ix + 1] ?? 0) < 0) {
-        arr[ix] = px + (Math.random() - 0.5) * 85;
-        arr[ix + 1] = 22 + Math.random() * 8;
-        arr[ix + 2] = pz + (Math.random() - 0.5) * 85;
+      const d = this.rainDrops[i]!;
+      d.y -= d.speed * dt;
+      d.x += 2.8 * dt;
+      if (d.y < 0) {
+        d.x = px + (Math.random() - 0.5) * 90;
+        d.y = 22 + Math.random() * 8;
+        d.z = pz + (Math.random() - 0.5) * 90;
       }
+      const ix = i * 6;
+      arr[ix] = d.x;
+      arr[ix + 1] = d.y;
+      arr[ix + 2] = d.z;
+      arr[ix + 3] = d.x - 0.12;
+      arr[ix + 4] = d.y + d.len;
+      arr[ix + 5] = d.z;
     }
     posAttr.needsUpdate = true;
 
-    // Update 3D skid marks
     const skidCount = Math.min(MAX_SKID_QUADS, state.skidMarks.length);
     for (let i = 0; i < MAX_SKID_QUADS; i++) {
       if (i >= skidCount) {
@@ -229,7 +245,6 @@ export class WorldEffects3D {
     }
     this.skidInst.instanceMatrix.needsUpdate = true;
 
-    // 3D [TAB] AI Telemetry Overlay
     this.telemetryGroup.visible = state.telemetryEnabled;
     if (state.telemetryEnabled) {
       this.updateTelemetry(state);
@@ -271,7 +286,6 @@ export class WorldEffects3D {
       vIdx += 2;
     };
 
-    // Rumor propagation arcs
     for (const edge of state.rumorEdges) {
       const from = state.npcs.find((n) => n.id === edge.fromNpcId);
       const to = state.npcs.find((n) => n.id === edge.toNpcId);
@@ -287,7 +301,6 @@ export class WorldEffects3D {
       pushSeg(mx, 5.2, mz, x2, 2.6, z2, col);
     }
 
-    // GOAP intercept vectors + NPC suspicion bars
     let barIdx = 0;
     for (const npc of state.npcs) {
       const nx = toWorldX(npc.x);
@@ -302,7 +315,8 @@ export class WorldEffects3D {
             : npc.goap.goal === 'FLANK' || npc.goap.goal === 'ROADBLOCK'
               ? 0xf59e0b
               : 0x38bdf8;
-        pushSeg(nx, 2.2, nz, tx, 0.8, tz, goalHex);
+        // Originates cleanly above patrol roof lightbar rather than clipping windshield
+        pushSeg(nx, 1.75, nz, tx, 0.45, tz, goalHex);
       }
 
       if (barIdx < 32) {

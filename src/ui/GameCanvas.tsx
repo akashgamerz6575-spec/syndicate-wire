@@ -63,24 +63,28 @@ export function GameCanvas({ store, onHudTick }: GameCanvasProps) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // 2. Scene, Sky Dome, PMREM IBL & Horizon-Matched Fog
+    // 2. Scene, Sky Dome, PMREM IBL & Horizon-Matched Warm Coastal Mist
     const scene = new THREE.Scene();
     const sky = createSkySystem(renderer);
     scene.add(sky.skyMesh);
     scene.environment = sky.envMap;
     scene.background = sky.horizonColor;
-    scene.fog = new THREE.FogExp2(sky.horizonColor.getHex(), 0.0022);
+    scene.fog = new THREE.FogExp2(sky.horizonColor.getHex(), 0.0016);
 
     // 3. Camera & Chase Rig
     const camera = new THREE.PerspectiveCamera(58, width / height, 0.4, 650);
     const chaseRig = new ChaseCameraRig(camera);
     chaseRig.snapTo(store.state);
 
-    // 4. Key Light (Tight Player-Following Shadow Frustum) + Restrained Hemisphere Bounce
-    const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.52);
+    // 4. Warm Golden-Hour Sun Key Light + Sky/Ground Hemisphere Bounce + Cool Fill
+    const hemiLight = new THREE.HemisphereLight(0x8ecae6, 0x5c4d3c, 0.95);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xdbeafe, 2.1);
+    const rimLight = new THREE.DirectionalLight(0x90caf9, 0.65);
+    rimLight.position.set(-45, 38, 52);
+    scene.add(rimLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 2.55);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
@@ -120,9 +124,9 @@ export function GameCanvas({ store, onHudTick }: GameCanvasProps) {
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.42, // restrained strength
-      0.34, // tight radius
-      0.94, // strictly HDR emissives & bright highlights only
+      0.22, // subtle sunlit glint only (not neon!)
+      0.28,
+      1.12, // high threshold so normal surfaces never bloom
     );
     const outputPass = new OutputPass();
     composer.addPass(renderPass);

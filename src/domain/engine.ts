@@ -296,6 +296,78 @@ export function createInitialState(): GameState {
       health: 100,
       occupiedByPlayer: false,
     },
+    {
+      id: 'veh-traffic-1',
+      x: 472,
+      y: 350,
+      vx: 0,
+      vy: 0,
+      angle: Math.PI / 2,
+      angularVelocity: 0,
+      color: 'COBALT',
+      kind: 'CIVIC',
+      drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
+      turbo: 100,
+      health: 100,
+      occupiedByPlayer: false,
+    },
+    {
+      id: 'veh-traffic-2',
+      x: 1050,
+      y: 428,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      angularVelocity: 0,
+      color: 'CRIMSON',
+      kind: 'CIVIC',
+      drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
+      turbo: 100,
+      health: 100,
+      occupiedByPlayer: false,
+    },
+    {
+      id: 'veh-traffic-3',
+      x: 1628,
+      y: 1050,
+      vx: 0,
+      vy: 0,
+      angle: -Math.PI / 2,
+      angularVelocity: 0,
+      color: 'AMBER',
+      kind: 'CIVIC',
+      drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
+      turbo: 100,
+      health: 100,
+      occupiedByPlayer: false,
+    },
+    {
+      id: 'veh-traffic-4',
+      x: 750,
+      y: 1072,
+      vx: 0,
+      vy: 0,
+      angle: Math.PI,
+      angularVelocity: 0,
+      color: 'OBSIDIAN',
+      kind: 'CIVIC',
+      drifting: false,
+      steerInput: 0,
+      isBraking: false,
+      isTurbo: false,
+      turbo: 100,
+      health: 100,
+      occupiedByPlayer: false,
+    },
   ];
 
   const npcs = createInitialNpcs(vehicles);
@@ -573,6 +645,7 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
     player.angle = activeVeh.angle;
     if (res.skidMark) state.skidMarks.push(res.skidMark);
     if (res.emittedDriftCue) state.audioEvents.push('DRIFT');
+    if (res.collidedImpact) state.audioEvents.push('IMPACT');
   } else {
     stepOnFootPhysics(player, input, dt, city);
   }
@@ -653,6 +726,35 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
 
   for (const npc of state.npcs) {
     stepAiMovement(npc, state, dt);
+  }
+
+  // Ambient civilian street traffic cruising along road corridors
+  for (const v of state.vehicles) {
+    if (!v.id.startsWith('veh-traffic-') || v.occupiedByPlayer) continue;
+    const nearPlayer = dist(v, player) < 75;
+    const res = stepVehiclePhysics(
+      v,
+      {
+        up: !nearPlayer,
+        down: nearPlayer,
+        left: false,
+        right: false,
+        handbrake: false,
+        turbo: false,
+      },
+      dt,
+      city,
+    );
+    const curSpd = Math.hypot(v.vx, v.vy);
+    if (curSpd > 145) {
+      v.vx = (v.vx / curSpd) * 145;
+      v.vy = (v.vy / curSpd) * 145;
+    }
+    if (res.collidedImpact || v.x < 165 || v.x > city.width - 165 || v.y < 165 || v.y > city.height - 165) {
+      v.angle = normalizeAngle(v.angle + Math.PI / 2);
+      v.vx = 0;
+      v.vy = 0;
+    }
   }
 
   // Siren audio pulse when cops are pursuing

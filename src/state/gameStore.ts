@@ -161,6 +161,15 @@ export class GameStore {
 
     stepSimulation(this.state, input, dt);
     this.audio.playCues(this.state.audioEvents);
+    const activeVeh = this.state.player.inVehicleId
+      ? this.state.vehicles.find((v) => v.id === this.state.player.inVehicleId) ?? null
+      : null;
+    this.audio.updateContinuous(
+      Boolean(activeVeh),
+      Math.hypot(this.state.player.vx, this.state.player.vy),
+      Boolean(activeVeh?.isTurbo),
+      Boolean(activeVeh?.drifting),
+    );
 
     if (this.state.player.cash > this.bestCash) {
       this.bestCash = this.state.player.cash;

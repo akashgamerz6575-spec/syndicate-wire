@@ -63,6 +63,7 @@ export function resolveCircleBuildings(
 export interface VehicleStepResult {
   skidMark: SkidMark | null;
   emittedDriftCue: boolean;
+  collidedImpact: boolean;
 }
 
 export function stepVehiclePhysics(
@@ -163,6 +164,7 @@ export function stepVehiclePhysics(
   v.y += v.vy * dt;
 
   const resolved = resolveCircleBuildings(v.x, v.y, 18, city.buildings, city.width, city.height);
+  const collidedImpact = resolved.collided && curSpeed > 110;
   if (resolved.collided) {
     v.x = resolved.x;
     v.y = resolved.y;
@@ -187,6 +189,7 @@ export function stepVehiclePhysics(
   return {
     skidMark,
     emittedDriftCue: v.drifting && curSpeed > 120,
+    collidedImpact,
   };
 }
 

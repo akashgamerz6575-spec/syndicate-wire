@@ -434,9 +434,11 @@ body,
 .scanner-item {
   font-size: 11px;
   color: var(--text-muted);
-  white-space: nowrap;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .scanner-item.warn {
@@ -477,21 +479,34 @@ body,
   }
 
   .mdt-topbar {
-    padding: 6px 10px;
-    gap: 6px;
+    padding: 6px 8px;
+    gap: 4px;
   }
 
   .mdt-title {
-    font-size: 14px;
-    letter-spacing: 0.04em;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+
+  .mdt-stats-group {
+    gap: 6px;
+  }
+
+  .mdt-stat {
+    gap: 3px;
+    font-size: 11px;
+  }
+
+  .mdt-label {
+    font-size: 9px;
   }
 
   .mdt-value {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .mdt-heat-text {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .heat-stars {
@@ -507,7 +522,7 @@ body,
   }
 
   .mdt-btn {
-    padding: 5px 8px;
+    padding: 4px 6px;
     font-size: 10px;
   }
 
@@ -531,7 +546,12 @@ body,
   .touch-pad,
   .touch-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
+  }
+
+  .touch-actions {
+    justify-content: flex-end;
   }
 
   .touch-btn {
@@ -539,7 +559,7 @@ body,
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
-    padding: 10px 8px;
+    padding: 9px 7px;
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 600;

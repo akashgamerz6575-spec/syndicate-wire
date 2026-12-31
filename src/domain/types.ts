@@ -234,4 +234,4 @@ export interface GameState {
   audioEvents: AudioCue[];
 }
 
-export type AudioCue = 'DRIFT' | 'SIREN_PULSE' | 'SCANNER_CHIRP' | 'CONTRACT_OK' | 'BRIBE_OK' | 'BUSTED' | 'HACK_TICK';
+export type AudioCue = 'DRIFT' | 'IMPACT' | 'SIREN_PULSE' | 'SCANNER_CHIRP' | 'CONTRACT_OK' | 'BRIBE_OK' | 'BUSTED' | 'HACK_TICK';

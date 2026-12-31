@@ -72,14 +72,15 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
 
           <button
             type="button"
-            className="mdt-btn desktop-only"
+            className="mdt-btn"
             onClick={() => {
               store.toggleMute();
               onSyncHud();
             }}
             aria-pressed={hud.muted}
           >
-            {hud.muted ? '[M] MUTED' : '[M] AUDIO'}
+            <span className="desktop-only">{hud.muted ? '[M] MUTED' : '[M] AUDIO'}</span>
+            <span className="mobile-only">{hud.muted ? 'MUTED' : 'AUDIO'}</span>
           </button>
         </div>
       </header>
@@ -259,6 +260,17 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
             <button
               type="button"
               className="touch-btn"
+              onPointerDown={() => store.setTouchControl('right', true)}
+              onPointerUp={() => store.setTouchControl('right', false)}
+              onPointerLeave={() => store.setTouchControl('right', false)}
+            >
+              RIGHT
+            </button>
+          </div>
+          <div className="touch-actions">
+            <button
+              type="button"
+              className="touch-btn"
               onPointerDown={() => store.setTouchControl('up', true)}
               onPointerUp={() => store.setTouchControl('up', false)}
               onPointerLeave={() => store.setTouchControl('up', false)}
@@ -272,19 +284,17 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
               onPointerUp={() => store.setTouchControl('down', false)}
               onPointerLeave={() => store.setTouchControl('down', false)}
             >
-              REV
+              BRK
             </button>
             <button
               type="button"
-              className="touch-btn"
-              onPointerDown={() => store.setTouchControl('right', true)}
-              onPointerUp={() => store.setTouchControl('right', false)}
-              onPointerLeave={() => store.setTouchControl('right', false)}
+              className="touch-btn accent"
+              onPointerDown={() => store.setTouchControl('turbo', true)}
+              onPointerUp={() => store.setTouchControl('turbo', false)}
+              onPointerLeave={() => store.setTouchControl('turbo', false)}
             >
-              RIGHT
+              TURBO
             </button>
-          </div>
-          <div className="touch-actions">
             <button
               type="button"
               className="touch-btn accent"
@@ -299,14 +309,14 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
               className="touch-btn"
               onClick={() => store.triggerInteract()}
             >
-              ACT (E)
+              ACT
             </button>
             <button
               type="button"
               className="touch-btn"
               onClick={() => store.triggerVehicleToggle()}
             >
-              CAR (F)
+              CAR
             </button>
           </div>
         </div>

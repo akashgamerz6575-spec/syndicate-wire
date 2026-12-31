@@ -41,32 +41,34 @@ float noise(vec2 p) {
 void main() {
   vec3 dir = normalize(vWorldDir);
   float h = clamp(dir.y, 0.0, 1.0);
-  vec3 col = mix(uHorizon, uZenith, pow(h, 0.55));
+  vec3 col = mix(uHorizon, uZenith, pow(h, 0.48));
 
-  // Distant twilight/sodium city scatter near horizon
-  float horizonBand = exp(-abs(dir.y) * 9.0);
-  col += uGlow * horizonBand * 0.42;
+  // Warm golden-hour coastal horizon band
+  float horizonBand = exp(-abs(dir.y) * 7.5);
+  col += uGlow * horizonBand * 0.45;
 
-  // Subtle moonlight / storm clouds overhead
+  // Soft sunlit cumulus clouds
   if (dir.y > 0.02) {
-    vec2 uv = dir.xz / (dir.y + 0.32) * 1.4;
-    float c = noise(uv) * 0.6 + noise(uv * 2.3) * 0.4;
-    col = mix(col, col * 1.28 + vec3(0.03, 0.05, 0.08), smoothstep(0.48, 0.82, c) * (1.0 - h * 0.4) * 0.45);
+    vec2 uv = dir.xz / (dir.y + 0.35) * 1.1;
+    float c = noise(uv) * 0.6 + noise(uv * 2.2) * 0.4;
+    vec3 cloudCol = mix(vec3(0.98, 0.88, 0.78), vec3(1.0, 0.98, 0.95), h);
+    col = mix(col, cloudCol, smoothstep(0.52, 0.84, c) * (1.0 - h * 0.35) * 0.65);
   }
 
-  // Crisp moonlight halo (sun-stripped for clean IBL contrast)
+  // Warm afternoon sun disc & halo
   float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-  col += vec3(0.55, 0.72, 0.95) * pow(sunDot, 28.0) * 0.35;
+  col += vec3(1.0, 0.86, 0.62) * pow(sunDot, 16.0) * 0.42;
+  col += vec3(1.0, 0.96, 0.88) * smoothstep(0.996, 0.999, sunDot) * 0.9;
 
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
 export function createSkySystem(renderer: THREE.WebGLRenderer): SkySystem {
-  const horizonColor = new THREE.Color('#131b2c');
-  const zenithColor = new THREE.Color('#050811');
-  const glowColor = new THREE.Color('#3b2814'); // Subtle amber city horizon warmth
-  const sunDir = new THREE.Vector3(0.55, 0.48, -0.68).normalize();
+  const horizonColor = new THREE.Color('#d8b49a');
+  const zenithColor = new THREE.Color('#2168a6');
+  const glowColor = new THREE.Color('#f4a261');
+  const sunDir = new THREE.Vector3(0.55, 0.42, -0.72).normalize();
 
   const skyGeo = new THREE.SphereGeometry(520, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
@@ -85,7 +87,6 @@ export function createSkySystem(renderer: THREE.WebGLRenderer): SkySystem {
   const skyMesh = new THREE.Mesh(skyGeo, skyMat);
   skyMesh.frustumCulled = false;
 
-  // Bake environment map from the procedural sky for realistic clearcoat & wet asphalt reflections
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
