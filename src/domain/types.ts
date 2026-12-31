@@ -182,8 +182,21 @@ export interface InteractionPrompt {
   bribeCost?: number;
 }
 
+export type RunStatus = 'PLAYING' | 'WON' | 'BUSTED';
+
+export interface RunSummary {
+  outcome: 'WON' | 'BUSTED';
+  contractTitle: string;
+  payout: number;
+  elapsedSec: number;
+  peakHeat: number;
+}
+
 export interface GameState {
   simTime: number;
+  runStatus: RunStatus;
+  peakHeat: number;
+  lastRunSummary: RunSummary | null;
   city: CityMap;
   player: Player;
   vehicles: Vehicle[];

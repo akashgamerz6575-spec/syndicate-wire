@@ -3,6 +3,7 @@ import { createCityMap, getDistrictAt } from '../city.ts';
 import { createInitialState, stepSimulation } from '../engine.ts';
 import { planCopGoal } from '../goap.ts';
 import { hasLineOfSight } from '../memory.ts';
+import { stepVehiclePhysics } from '../physics.ts';
 import type { InputState } from '../types.ts';
 
 function emptyInput(overrides: Partial<InputState> = {}): InputState {
@@ -164,5 +165,85 @@ describe('SYNDICATE WIRE domain engine', () => {
     expect(state.telemetryEnabled).toBe(false);
     stepSimulation(state, emptyInput({ telemetryTogglePressed: true }), 0.016);
     expect(state.telemetryEnabled).toBe(true);
+  });
+
+  it('brakes >= 30% shorter than baseline and stays consistent across 30 and 60 fps', () => {
+    const measureStop = (dt: number) => {
+      const city = createCityMap();
+      city.buildings = [];
+      city.width = 50000;
+      city.height = 50000;
+      const v = createInitialState().vehicles[0]!;
+      v.x = 1000;
+      v.y = 1000;
+      v.angle = 0;
+      for (let i = 0; i < Math.round(8 / dt); i++) {
+        stepVehiclePhysics(v, { up: true, down: false, left: false, right: false, handbrake: false, turbo: false }, dt, city);
+      }
+      const startX = v.x;
+      for (let i = 0; i < Math.round(5 / dt); i++) {
+        stepVehiclePhysics(v, { up: false, down: true, left: false, right: false, handbrake: false, turbo: false }, dt, city);
+        if (v.vx <= 0) break;
+      }
+      return v.x - startX;
+    };
+
+    const dist60 = measureStop(1 / 60);
+    const dist30 = measureStop(1 / 30);
+    expect(dist60).toBeLessThan(177.85 * 0.7);
+    expect(Math.abs(dist60 - dist30)).toBeLessThan(12);
+  });
+
+  it('transitions to WON on safe house bank and BUSTED on cop arrest, and resets cleanly 5 times', () => {
+    for (let run = 0; run < 5; run++) {
+      const state = createInitialState();
+      const contract = state.contracts[0]!;
+      const veh = state.vehicles[0]!;
+      state.player.x = contract.pickupPos.x;
+      state.player.y = contract.pickupPos.y;
+      veh.x = contract.pickupPos.x;
+      veh.y = contract.pickupPos.y;
+      stepSimulation(state, emptyInput({ interactPressed: true }), 0.016);
+      expect(contract.status).toBe('ACTIVE');
+
+      if (run % 2 === 0) {
+        // Win path
+        state.player.x = contract.objectivePos.x;
+        state.player.y = contract.objectivePos.y;
+        veh.x = contract.objectivePos.x;
+        veh.y = contract.objectivePos.y;
+        for (let i = 0; i < 65; i++) stepSimulation(state, emptyInput(), 0.05);
+        expect(contract.status).toBe('EXTRACTED');
+
+        state.player.x = state.city.safeHouse.x;
+        state.player.y = state.city.safeHouse.y;
+        veh.x = state.city.safeHouse.x;
+        veh.y = state.city.safeHouse.y;
+        stepSimulation(state, emptyInput({ interactPressed: true }), 0.016);
+        expect(state.runStatus).toBe('WON');
+        expect(state.lastRunSummary?.outcome).toBe('WON');
+      } else {
+        // Bust path
+        state.player.heatScore = 250;
+        state.player.wantedHeat = 2;
+        state.player.lastKnownPlayerPos = { x: state.player.x, y: state.player.y };
+        const cop = state.npcs.find((n) => n.role === 'COP')!;
+        const patrolVeh = state.vehicles.find((v) => v.id === cop.vehicleId)!;
+        cop.x = state.player.x;
+        cop.y = state.player.y + 20;
+        cop.angle = -Math.PI / 2;
+        patrolVeh.x = cop.x;
+        patrolVeh.y = cop.y;
+        patrolVeh.angle = -Math.PI / 2;
+        cop.memory.suspicion = 1;
+        cop.memory.lastSeenPos = { x: state.player.x, y: state.player.y };
+        for (let i = 0; i < 45; i++) {
+          stepSimulation(state, emptyInput(), 0.05);
+          if (state.runStatus === 'BUSTED') break;
+        }
+        expect(state.runStatus).toBe('BUSTED');
+        expect(state.lastRunSummary?.outcome).toBe('BUSTED');
+      }
+    }
   });
 });

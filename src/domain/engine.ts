@@ -280,6 +280,9 @@ export function createInitialState(): GameState {
 
   return {
     simTime: 0,
+    runStatus: 'PLAYING',
+    peakHeat: 0,
+    lastRunSummary: null,
     city,
     player: {
       x: 450,
@@ -480,6 +483,10 @@ function computeActivePrompt(state: GameState): InteractionPrompt | null {
 }
 
 export function stepSimulation(state: GameState, input: InputState, rawDt: number): void {
+  if (state.runStatus !== 'PLAYING') {
+    state.audioEvents.length = 0;
+    return;
+  }
   const dt = clamp(rawDt, 0.001, 0.05);
   state.simTime += dt;
   state.audioEvents.length = 0;
@@ -572,6 +579,9 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
     }
   }
   player.wantedHeat = Math.min(5, Math.floor(player.heatScore / 95));
+  if (player.wantedHeat > state.peakHeat) {
+    state.peakHeat = player.wantedHeat;
+  }
 
   // GOAP Police AI planning & movement
   const cops = state.npcs.filter((n) => n.role === 'COP');
@@ -610,6 +620,9 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
         player.carriedLoot += activeContract.payout;
         player.heatScore = clamp(player.heatScore + activeContract.heatImpact, 0, 500);
         player.wantedHeat = Math.min(5, Math.floor(player.heatScore / 95));
+  if (player.wantedHeat > state.peakHeat) {
+    state.peakHeat = player.wantedHeat;
+  }
         player.lastKnownPlayerPos = { x: player.x, y: player.y };
         state.lastEventBanner = `PAYLOAD EXTRACTED: $${activeContract.payout.toLocaleString()} — REACH SAFE HOUSE!`;
         state.lastEventTimer = 5;
@@ -648,11 +661,20 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
       player.heatScore = 0;
       player.wantedHeat = 0;
       player.lastKnownPlayerPos = null;
+      const completedTitle = activeContract?.title ?? 'SYNDICATE CONTRACT';
       if (activeContract && activeContract.status === 'EXTRACTED') {
         activeContract.status = 'COMPLETED';
         state.completedContractCount += 1;
         state.activeContractId = null;
       }
+      state.runStatus = 'WON';
+      state.lastRunSummary = {
+        outcome: 'WON',
+        contractTitle: completedTitle,
+        payout: banked,
+        elapsedSec: Math.round(state.simTime),
+        peakHeat: state.peakHeat,
+      };
       state.lastEventBanner = `BANKED $${banked.toLocaleString()} AT SAFE HOUSE`;
       state.lastEventTimer = 4;
       state.audioEvents.push('CONTRACT_OK');
@@ -678,27 +700,27 @@ export function stepSimulation(state: GameState, input: InputState, rawDt: numbe
   if (player.wantedHeat >= 1 && pinnedByCop && speed < 45) {
     player.bustedTimer += dt;
     if (player.bustedTimer >= 1.8) {
+      const lostLoot = player.carriedLoot;
+      const bustedTitle = activeContract?.title ?? 'STREET PATROL';
       player.bustedTimer = 0;
       player.carriedLoot = 0;
       player.heatScore = 0;
       player.wantedHeat = 0;
       player.lastKnownPlayerPos = null;
-      player.x = city.safeHouse.x;
-      player.y = city.safeHouse.y;
-      if (activeVeh) {
-        activeVeh.x = city.safeHouse.x + 36;
-        activeVeh.y = city.safeHouse.y;
-        activeVeh.vx = 0;
-        activeVeh.vy = 0;
-        player.x = activeVeh.x;
-        player.y = activeVeh.y;
-      }
-      if (activeContract && activeContract.status === 'EXTRACTED') {
+      if (activeContract && (activeContract.status === 'EXTRACTED' || activeContract.status === 'ACTIVE')) {
         activeContract.status = 'AVAILABLE';
         activeContract.hackProgress = 0;
         state.activeContractId = null;
       }
-      state.lastEventBanner = 'BUSTED — LOOT SEIZED. HEAT CLEARED AT SAFE HOUSE.';
+      state.runStatus = 'BUSTED';
+      state.lastRunSummary = {
+        outcome: 'BUSTED',
+        contractTitle: bustedTitle,
+        payout: lostLoot,
+        elapsedSec: Math.round(state.simTime),
+        peakHeat: state.peakHeat,
+      };
+      state.lastEventBanner = 'BUSTED — LOOT SEIZED BY METRO PRECINCT.';
       state.lastEventTimer = 4.5;
       state.audioEvents.push('BUSTED');
       pushScanner(state, 'DISPATCH', 'Suspect apprehended. Returning units to sector patrol.', 'INFO');

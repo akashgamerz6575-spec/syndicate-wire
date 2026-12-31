@@ -79,7 +79,7 @@ body,
 
 .mdt-title {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--primary);
@@ -93,8 +93,8 @@ body,
 }
 
 .mdt-district {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
   overflow: hidden;
@@ -112,17 +112,25 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .mdt-label {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .mdt-value {
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   color: var(--text-primary);
+}
+
+.mdt-heat-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .mdt-value.cash {
@@ -306,9 +314,98 @@ body,
 }
 
 .contract-title {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--text-primary);
+}
+
+.compass-arrow {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.result-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 14, 20, 0.78);
+  z-index: 30;
+  padding: var(--space-4);
+}
+
+.result-card {
+  width: min(440px, 100%);
+  background: var(--bg-panel);
+  border: 2px solid var(--status-ok);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  text-align: center;
+}
+
+.result-card.busted {
+  border-color: var(--status-danger);
+}
+
+.result-kicker {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.result-title {
+  font-family: var(--font-display);
+  font-size: 38px;
+  margin: 4px 0 16px;
+  letter-spacing: 0.06em;
+  color: var(--status-ok);
+}
+
+.result-card.busted .result-title {
+  color: var(--status-danger);
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  text-align: left;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 12px;
+  margin-bottom: 18px;
+}
+
+.result-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.result-val {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.result-restart-btn {
+  width: 100%;
+  background: var(--primary);
+  color: #0b0e14;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.result-restart-btn:hover {
+  filter: brightness(1.08);
 }
 
 .contract-desc {
@@ -380,6 +477,18 @@ body,
   .mdt-title {
     font-size: 14px;
     letter-spacing: 0.04em;
+  }
+
+  .mdt-value {
+    font-size: 14px;
+  }
+
+  .mdt-heat-text {
+    font-size: 12px;
+  }
+
+  .heat-stars {
+    display: none;
   }
 
   .mdt-district {

@@ -20,7 +20,7 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         </div>
 
         <div className="mdt-stats-group">
-          <div className="mdt-stat" aria-label={`Wanted Heat ${hud.wantedHeat} of 5`}>
+          <div className="mdt-stat" aria-label={`Wanted Heat ${hud.wantedHeat} of 5 (${hud.heatLabel})`}>
             <span className="mdt-label">HEAT</span>
             <span className="heat-stars">
               {heatStars.map((star) => (
@@ -32,11 +32,14 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
                 </span>
               ))}
             </span>
+            <span className="mdt-heat-text" data-testid="heat-readout">
+              {hud.wantedHeat}/5 {hud.heatLabel}
+            </span>
           </div>
 
           <div className="mdt-stat">
             <span className="mdt-label">CASH</span>
-            <span className="mdt-value cash">${hud.cash.toLocaleString()}</span>
+            <span className="mdt-value cash" data-testid="cash-readout">${hud.cash.toLocaleString()}</span>
           </div>
 
           {hud.carriedLoot > 0 && (
@@ -83,6 +86,49 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
       {hud.lastEventBanner && (
         <div className="event-banner" role="status">
           {hud.lastEventBanner}
+        </div>
+      )}
+
+      {/* Win / Bust Result Overlay */}
+      {hud.runStatus !== 'PLAYING' && hud.lastRunSummary && (
+        <div className="result-overlay" role="dialog" aria-modal="true" data-testid="result-overlay">
+          <div className={`result-card ${hud.runStatus.toLowerCase()}`}>
+            <div className="result-kicker">
+              {hud.runStatus === 'WON' ? 'CONTRACT BANKED' : 'APPREHENDED BY METRO PRECINCT'}
+            </div>
+            <h2 className="result-title">
+              {hud.runStatus === 'WON' ? 'ESCAPE CLEAN' : 'BUSTED'}
+            </h2>
+            <div className="result-grid">
+              <div>
+                <span className="result-label">CONTRACT</span>
+                <span className="result-val">{hud.lastRunSummary.contractTitle}</span>
+              </div>
+              <div>
+                <span className="result-label">{hud.runStatus === 'WON' ? 'BANKED' : 'SEIZED'}</span>
+                <span className="result-val">${hud.lastRunSummary.payout.toLocaleString()}</span>
+              </div>
+              <div>
+                <span className="result-label">TIME</span>
+                <span className="result-val">{hud.lastRunSummary.elapsedSec}s</span>
+              </div>
+              <div>
+                <span className="result-label">PEAK HEAT</span>
+                <span className="result-val">{hud.lastRunSummary.peakHeat}/5</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="result-restart-btn"
+              data-testid="restart-btn"
+              onClick={() => {
+                store.reset();
+                onSyncHud();
+              }}
+            >
+              [R] NEW RUN
+            </button>
+          </div>
         </div>
       )}
 
@@ -135,7 +181,16 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
         <div className="mdt-panel contract-panel">
           <div className="panel-heading">
             <span>ACTIVE CONTRACT</span>
-            <span className="panel-meta">BEST ${hud.bestCash.toLocaleString()}</span>
+            <span className="panel-meta">
+              <span
+                className="compass-arrow"
+                style={{ transform: `rotate(${hud.targetDirectionDeg}deg)` }}
+                aria-hidden="true"
+              >
+                ^
+              </span>{' '}
+              {hud.targetLabel} ({hud.targetDistanceM}m)
+            </span>
           </div>
           {hud.activeContract ? (
             <div className="contract-body">
@@ -178,12 +233,12 @@ export function HudOverlay({ hud, store, onSyncHud }: HudOverlayProps) {
             <span className="panel-meta">TURBO {hud.turbo}%</span>
           </div>
           <div className="controls-grid">
-            <span>[WASD] Drive / Move</span>
+            <span>[W/S] Gas / Brake</span>
             <span>[SPACE] Drift</span>
             <span>[SHIFT] Turbo</span>
             <span>[F] Exit / Enter Car</span>
             <span>[E] Interact / Bribe</span>
-            <span>[TAB] AI Telemetry</span>
+            <span>[R] Restart · [TAB] AI</span>
           </div>
         </div>
 

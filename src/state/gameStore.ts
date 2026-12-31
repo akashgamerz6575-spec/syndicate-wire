@@ -1,16 +1,31 @@
 import { formatDistrictName, getDistrictAt } from '../domain/city.ts';
 import { createInitialState, stepSimulation } from '../domain/engine.ts';
-import type { Contract, GameState, InputState, InteractionPrompt, ScannerMessage } from '../domain/types.ts';
+import type {
+  Contract,
+  GameState,
+  InputState,
+  InteractionPrompt,
+  RunStatus,
+  RunSummary,
+  ScannerMessage,
+} from '../domain/types.ts';
 import { AudioSynth } from '../services/audioSynth.ts';
 
 export interface HudSnapshot {
+  runStatus: RunStatus;
+  lastRunSummary: RunSummary | null;
   districtLabel: string;
   cash: number;
   carriedLoot: number;
   wantedHeat: number;
+  heatScore: number;
+  heatLabel: string;
   speedKmh: number;
   inVehicle: boolean;
   turbo: number;
+  targetLabel: string;
+  targetDistanceM: number;
+  targetDirectionDeg: number;
   telemetryEnabled: boolean;
   muted: boolean;
   activeContract: Contract | null;
@@ -139,22 +154,50 @@ export class GameStore {
   }
 
   public getHudSnapshot(): HudSnapshot {
-    const { player, vehicles, contracts, activeContractId, scanner, npcs, rumorEdges } = this.state;
+    const { player, vehicles, contracts, activeContractId, scanner, npcs, rumorEdges, city } = this.state;
     const veh = player.inVehicleId ? vehicles.find((v) => v.id === player.inVehicleId) ?? null : null;
     const speedPx = Math.hypot(player.vx, player.vy);
     const speedKmh = Math.round(speedPx * 0.34);
+    const activeContract = contracts.find((c) => c.id === activeContractId) ?? null;
+
+    let targetPos = contracts.find((c) => c.status === 'AVAILABLE')?.pickupPos ?? city.safeHouse;
+    let targetLabel = 'PIER 9 PICKUP';
+    if (activeContract) {
+      if (activeContract.status === 'EXTRACTED') {
+        targetPos = city.safeHouse;
+        targetLabel = 'SAFE HOUSE (BANK)';
+      } else {
+        targetPos = activeContract.objectivePos;
+        targetLabel = `${activeContract.title} TERMINAL`;
+      }
+    }
+
+    const dx = targetPos.x - player.x;
+    const dy = targetPos.y - player.y;
+    const targetDistanceM = Math.round(Math.hypot(dx, dy) * 0.25);
+    const targetDirectionDeg = Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+
+    const heatLabels = ['CLEAR', 'ALERT', 'PURSUIT', 'SWEEP', 'LOCKDOWN', 'MANHUNT'];
+    const heatLabel = heatLabels[player.wantedHeat] ?? 'CLEAR';
 
     return {
+      runStatus: this.state.runStatus,
+      lastRunSummary: this.state.lastRunSummary,
       districtLabel: formatDistrictName(getDistrictAt(player)),
       cash: player.cash,
       carriedLoot: player.carriedLoot,
       wantedHeat: player.wantedHeat,
+      heatScore: Math.round(player.heatScore),
+      heatLabel,
       speedKmh,
       inVehicle: Boolean(veh),
       turbo: veh ? Math.round(veh.turbo) : 0,
+      targetLabel,
+      targetDistanceM,
+      targetDirectionDeg,
       telemetryEnabled: this.state.telemetryEnabled,
       muted: this.audio.isMuted(),
-      activeContract: contracts.find((c) => c.id === activeContractId) ?? null,
+      activeContract,
       contracts: contracts.map((c) => ({ ...c })),
       scanner: scanner.slice(0, 4),
       activePrompt: this.state.activePrompt,

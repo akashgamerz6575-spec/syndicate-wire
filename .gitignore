@@ -4,5 +4,7 @@ test-results/
 playwright-report/
 demo/_raw_video/
 demo/narration.wav
+demo/*.mp4
+*.tsbuildinfo
 *.local
 .vercel

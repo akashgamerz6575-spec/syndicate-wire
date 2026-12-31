@@ -1,3 +1,4 @@
+import { PHYSICS_CONFIG } from './config.ts';
 import type { Building, CityMap, InputState, Player, SkidMark, Vec2, Vehicle } from './types.ts';
 
 export function clamp(val: number, min: number, max: number): number {
@@ -80,24 +81,40 @@ export function stepVehiclePhysics(
     v.turbo = Math.min(100, v.turbo + 12 * dt);
   }
 
-  const maxAccel = v.kind === 'PATROL' ? 540 : isTurbo ? 780 : 560;
-  const reverseAccel = 340;
-  const turnRate = 3.1;
+  const maxAccel =
+    v.kind === 'PATROL'
+      ? PHYSICS_CONFIG.patrolMaxAccel
+      : isTurbo
+        ? PHYSICS_CONFIG.turboMaxAccel
+        : PHYSICS_CONFIG.playerMaxAccel;
+  const turnRate = PHYSICS_CONFIG.turnRate;
 
   const fwdX = Math.cos(v.angle);
   const fwdY = Math.sin(v.angle);
   const rightX = -fwdY;
   const rightY = fwdX;
 
+  // Decompose velocity before applying throttle/brakes so normal braking is distinct from reverse
+  const preForwardSpeed = v.vx * fwdX + v.vy * fwdY;
+
   let accel = 0;
   if (input.up) accel += maxAccel;
-  if (input.down) accel -= reverseAccel;
+  if (input.down) {
+    // Dedicated strong normal braking when moving forward; reverse acceleration once stopped/reversing
+    accel -= preForwardSpeed > 18 ? PHYSICS_CONFIG.normalBrakeDecel : PHYSICS_CONFIG.reverseAccel;
+  }
 
   v.vx += fwdX * accel * dt;
   v.vy += fwdY * accel * dt;
 
-  // Decompose velocity into forward & lateral components for authentic drift physics
-  const forwardSpeed = v.vx * fwdX + v.vy * fwdY;
+  // Clamp zero-crossing under braking so car doesn't overshoot into reverse in one step
+  let forwardSpeed = v.vx * fwdX + v.vy * fwdY;
+  if (input.down && !input.up && preForwardSpeed > 18 && forwardSpeed < 0) {
+    forwardSpeed = 0;
+    const lat = v.vx * rightX + v.vy * rightY;
+    v.vx = rightX * lat;
+    v.vy = rightY * lat;
+  }
   const lateralSpeed = v.vx * rightX + v.vy * rightY;
 
   const speedMag = Math.hypot(v.vx, v.vy);
@@ -106,13 +123,15 @@ export function stepVehiclePhysics(
   if (input.left) steer -= 1;
   if (input.right) steer += 1;
 
-  const driftSteerBoost = input.handbrake ? 1.32 : 1.0;
+  const driftSteerBoost = input.handbrake ? PHYSICS_CONFIG.driftSteerBoost : 1.0;
   v.angle = normalizeAngle(v.angle + steer * turnRate * driftSteerBoost * steerFactor * dt);
 
   // Lateral grip: low grip during handbrake lets the car slide sideways
-  const lateralGrip = input.handbrake ? 1.8 : 7.8;
+  const lateralGrip = input.handbrake
+    ? PHYSICS_CONFIG.handbrakeLateralGrip
+    : PHYSICS_CONFIG.normalLateralGrip;
   const newLateral = lateralSpeed * Math.exp(-lateralGrip * dt);
-  const drag = input.handbrake ? 1.45 : 0.85;
+  const drag = input.handbrake ? PHYSICS_CONFIG.handbrakeDrag : PHYSICS_CONFIG.normalDrag;
   const newForward = forwardSpeed * Math.exp(-drag * dt);
 
   const nFwdX = Math.cos(v.angle);
@@ -124,7 +143,11 @@ export function stepVehiclePhysics(
   v.vy = nFwdY * newForward + nRightY * newLateral;
 
   // Cap max speed
-  const maxSpeed = isTurbo ? 590 : v.kind === 'PATROL' ? 430 : 460;
+  const maxSpeed = isTurbo
+    ? PHYSICS_CONFIG.turboMaxSpeed
+    : v.kind === 'PATROL'
+      ? PHYSICS_CONFIG.patrolMaxSpeed
+      : PHYSICS_CONFIG.playerMaxSpeed;
   const curSpeed = Math.hypot(v.vx, v.vy);
   if (curSpeed > maxSpeed) {
     v.vx = (v.vx / curSpeed) * maxSpeed;
