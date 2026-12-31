@@ -50,7 +50,7 @@ npm run build      # TypeScript check + Vite production bundle
 ## AI tooling disclosure
 
 - **Development & architecture**: Built with Antigravity AI coding assistant for TypeScript engine scaffolding, Playwright verification, and documentation.
-- **Demo narration**: Voiceover in `demo/syndicate_wire_demo.mp4` synthesized using Sarvam AI Text-to-Speech (`bulbul:v3`).
+- **Demo narration**: Voiceover in the [v1.0.0 release demo video](https://github.com/akashgamerz6575-spec/syndicate-wire/releases/download/v1.0.0/syndicate_wire_demo.mp4) synthesized using Sarvam AI Text-to-Speech (`bulbul:v3`).
 - **In-game AI**: 100% deterministic client-side GOAP planner, raycasted line-of-sight memory vectors, and rumor-propagation graph (zero external LLM calls required at runtime).
 
 ## License and team
